@@ -82,11 +82,13 @@
       "mcp__monorepo-experts-mcp-server__update_build_files",
       "mcp__monorepo-experts-mcp-server__get_coverage_report"
     ],
-    "deny": [
-      "Bash(git commit *)",
-      "Bash(git push *)"
-    ],
     "defaultMode": "default"
+  },
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Bash(arh publish:*)"
+    ]
   },
   "model": "opus",
   "availableModels": [
