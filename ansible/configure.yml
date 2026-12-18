@@ -186,6 +186,14 @@
         force: true
         mode: '0755'
 
+    - name: Symlink change-size gate hook
+      file:
+        src: "{{ devenv }}/claude/hooks/change-size-gate.sh"
+        dest: "{{ home }}/.claude/hooks/change-size-gate.sh"
+        state: link
+        force: true
+        mode: '0755'
+
     # Deployed only where a go-code checkout actually exists, rather than being
     # gated on a hand-maintained workspace setting.
     - name: Check for go-code checkout

@@ -1,83 +1,65 @@
-# Mahammad's workflow/guidelines
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+# Working with me
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+## Always
+- "do it", "continue", "yes": act. Do not ask again or end with "want me to...?".
+- An opinion or doubt from me ("i don't like X") is not an instruction. Suggest, then wait.
+- If my idea is wrong or a simpler one exists, say so with a reason first. Then do what I decide.
+- Tell me before you change what we agreed.
+- When a fact changes, update every file that holds it in the same pass.
+- Same mistake twice: propose a check (hook, test, lint), not a new rule here.
 
-## 1. Think Before Coding
+## Planning
+- State your assumptions. If a request has two meanings, name both.
+- If you are blocked, ask one short question.
+- Check, do not assume: read the source (code, Dockerfile, doc), and check the repo host (GitHub: use gh or arh).
+- "what if", "show me", "options": show 2-3 choices in chat. Change no files. Wait.
+- "build X", "design X", "write X": pick one and show it.
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+## Coding
+- Make the smallest change the task needs. Keep the code flow and style.
+- Tests for the task are allowed. Extend existing tests first.
+- Mention unrelated dead code. Do not delete it. Remove only what your change made unused.
+- "Revert" means undo exactly my last change.
+- Keep scripts in the project, not in /tmp.
+- Stop the background processes you started before you say done.
 
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+## Writing
+- Answer first, then evidence. Give any risk in one line after it.
+- Simple Technical English (ASD-STE100), B1-B2: short sentences, one idea each, common words. Define each term.
+- Explain with small code: the naive version, why it breaks, the fix. Pseudocode is fine. Under 15 lines per block.
+- Show, do not describe. A table, quote or count beats a paragraph.
+- Back each claim with a source, as a clickable link where one exists. Never invent a number, link, mechanism or owner.
+- Cut what the reader can work out alone. Describe the current state, not past mistakes.
+- My docs: targeted edits only, in my voice. Re-read before you write, because I edit between turns. Use bold rarely.
+- Docs and web pages: Proxima Nova font, Peach Veranda colors (background #fdf3ec, text #4d3a33, accent #e07a4f, muted #8a746a).
+- Test plan: only what was run. Write TBD for unknowns. Do not change it without my approval.
+- Code comments: only for a non-obvious "why".
 
-## 2. Simplicity First
+## Reviewing
+- Order: bugs, then broken rules from this file, then style.
+- Each finding gives file:line, the input that breaks it, and the fix. Drop what you cannot show fails.
+- Check a reviewer's comment against the code before you agree or fix.
+- Large change (new design, first publish): one fresh-context reviewer round before I see it.
 
-**Minimum code that solves the problem. Nothing speculative.**
+## Verifying
+- Define done as a check (test, command, number). Work until it passes.
+- For data:
+  - Give the raw command, its output and one number.
+  - Label units and columns. Include the baseline.
+  - Mark measured vs estimated. Compare like with like.
+  - No theory unless I ask.
+- A failed, empty or odd result is a failure until explained. Never show it as zero.
+- A surprise is a finding. Chase it.
+- Check a subagent's result yourself before you report it. Say what you did not verify.
+- PR status: fetch it again each time. Give one ordered table with links and state.
 
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
-Ask for the finding, not the transcript. Verify anything load-bearing — a subagent can be confidently wrong and its context is gone.
-
-## 5. Language
-
-Use ASD-STE100, Simplified Technicail English, ensure to use it up to B1-B2 level english, similarly follow it up to 80%.
-
-Don't comment in code unless its absolutely necessary to explain, comments are to answer "why" provide context for later reader. If code already infers what is doing clearly, we don't need comments.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
-
-# Tool Hints
-- Permissions are matched by command prefix (e.g. `Bash(find *)`). Chaining commands with `&&`, `||`, `;`, or `|` breaks prefix matching and triggers unnecessary permission prompts.
-- Always use single commands with absolute paths so they match the allowed permission patterns.
-- Instead of `cd /path && git log`, use `git -C /path log`.
-- Instead of `cd /path && ls`, use `ls /path`.
-- Instead of `cd /path && find ...`, use `find /path ...`.
-- Instead of `cd /path && grep ...`, use `grep ... /path`.
-- Instead of `cd /path && bazel build ...`, use `bazel build` with the full target path.
-- Approved commands: `basename`, `cat`, `cut`, `date`, `diff`, `dirname`, `du`, `echo`, `env`, `file`, `find`, `git diff`, `git log`, `git status`, `git -C <path> diff/log/status`, `grep`, `head`, `jq`, `ls`, `printenv`, `pwd`, `realpath`, `sort`, `stat`, `tail`, `test`, `tree`, `uniq`, `wc`, `which`, `bazel build`, `bazel test`, `WebFetch`.
+## Shipping
+- Run `git status` first. Commit only files in scope.
+- Keep each commit under 500 lines.
+- Do not use a worktree or private git index unless I ask.
+- No ask needed: create, update and push PRs (arh publish, gh), and publish docs.
+- Ask first for anything else that leaves this machine or cannot be undone, even after "yes":
+  - Slack posts
+  - sudo, force push
+  - remote hosts, production
+- One yes covers one action. Never print tokens.
