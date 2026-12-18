@@ -58,6 +58,7 @@
 - Keep each commit under 500 lines.
 - Do not use a worktree or private git index unless I ask.
 - No ask needed: create, update and push PRs (arh publish, gh), and publish docs.
+- After you publish, give the PR link at once. Run CI waits and babysitting in the background, never in the foreground.
 - Ask first for anything else that leaves this machine or cannot be undone, even after "yes":
   - Slack posts
   - sudo, force push
