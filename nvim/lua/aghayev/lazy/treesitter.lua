@@ -41,7 +41,9 @@ return {
                     return
                 end
 
-                if vim.tbl_contains(ts.get_installed("parsers"), lang) then
+                -- language.add also finds parsers bundled with nvim, which get_installed misses
+                local loadable = select(2, pcall(vim.treesitter.language.add, lang))
+                if loadable or vim.tbl_contains(ts.get_installed("parsers"), lang) then
                     pcall(vim.treesitter.start, buf, lang)
                 elseif vim.tbl_contains(ts.get_available(), lang) then
                     -- auto_install replacement
