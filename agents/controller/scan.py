@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Scan every Rex pane on every host. Write state/scan.json and state/captures/*.txt."""
+import json, os, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+
+# Host names and screens are private: keep both outside the repo.
+STATE = os.environ.get("CONTROLLER_STATE", os.path.expanduser("~/.local/state/controller"))
+CAPS = os.path.join(STATE, "captures")
+HOSTS_FILE = os.path.expanduser("~/.config/controller/hosts")
+# None = this machine. Any ssh to a snapshotted host wakes it, so list only live hosts in HOSTS_FILE.
+HOSTS = [None] + ([l.strip() for l in open(HOSTS_FILE) if l.strip() and not l.startswith("#")]
+                  if os.path.exists(HOSTS_FILE) else [])
+TAIL = 120
+
+
+def rex(host, *args, timeout=30):
+    cmd = ["rex"] + (["-S", host] if host else []) + list(args)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.stdout if p.returncode == 0 else None
+    except subprocess.TimeoutExpired:
+        return None
+
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def input_box(vt):
+    """Return (text, is_suggestion). Claude Code draws its prompt suggestion dim (SGR 2)."""
+    for raw in reversed(vt.splitlines()[-15:]):
+        if ANSI.sub("", raw).startswith("❯"):
+            text = ANSI.sub("", raw)[1:].strip()
+            return text, "\x1b[2m" in raw and bool(text)
+    return "", False
+
+
+def parse(screen, vt=""):
+    """Pull agent facts from the Claude Code screen."""
+    lines = screen.splitlines()
+    tail = "\n".join(lines[-40:])
+    info = {}
+    if m := re.search(r"Tokens:(\S+) \[[^\]]*?(\d+)%", tail):
+        info["ctx_pct"] = int(m.group(2))
+    if m := re.search(r"session \$([\d.]+)", tail):
+        info["cost"] = float(m.group(1))
+    if m := re.search(r"([+-]\d+/-\d+) lines", tail):
+        info["lines"] = m.group(1)
+    recaps = [l for l in lines if l.lstrip().startswith("※ recap:")]
+    if recaps:
+        i = lines.index(recaps[-1])
+        rec = [lines[i].split("recap:", 1)[1].strip()]
+        for l in lines[i + 1:i + 4]:
+            if not l.strip() or l.startswith("─") or "[-]" in l or "/pull/" in l:
+                break
+            rec.append(l.strip())
+        info["recap"] = re.sub(r"\(turn off recaps.*?\)", "", " ".join(rec)).strip()
+    prs = re.findall(r"^\s*[○●◐✓✗]\s+(\S+/pull/\d+)\s+(.+?)\s*$", tail, re.M)
+    if prs:
+        info["prs"] = [{"pr": p, "status": st} for p, st in prs]
+    if m := re.findall(r"done (.+?)\s*$", tail, re.M):
+        info["last_done"] = m[-1]
+    text, ghost = input_box(vt)
+    if text:
+        info["suggestion" if ghost else "draft"] = text
+    if re.search(r"esc to interrupt|\(\d+[ms] .*tokens|Running…", tail):
+        info["state"] = "working"
+    elif re.search(r"Do you want to|❯ 1\. Yes|Allow .*\?|\[y/n\]", tail):
+        info["state"] = "needs-you"
+    elif info.get("draft"):
+        info["state"] = "draft"   # text typed, not sent
+    else:
+        info["state"] = "idle"
+    q = [l.strip() for l in lines[-30:] if l.strip().endswith("?") and not l.startswith(("❯", "›"))]
+    if q:
+        info["question"] = q[-1]
+    return info
+
+
+def scan_block(host, sess, win, blk):
+    b = blk["block_id"]
+    proc = json.loads(rex(host, "block", "call", "-s", b, "-b", b, "process") or "{}")
+    fg = proc.get("foreground") or {}
+    screen = rex(host, "capture", "-s", b, "-b", b, "--trim", "--unwrap") or ""
+    screen = "\n".join(screen.splitlines()[-TAIL:])
+    # Some hosts start claude through a wrapper, so also detect the Claude Code UI on screen.
+    is_claude = (fg.get("argv0") == "claude" or "/claude/" in fg.get("path", "")
+                 or "shift+tab to cycle" in screen)
+    rec = {
+        "host": host or "local", "session": sess["label"], "session_id": sess["session_id"],
+        "window": win.get("label"), "block_id": b, "program": fg.get("argv0") or fg.get("name"),
+        "cwd": fg.get("cwd"), "claude": is_claude,
+    }
+    if is_claude:
+        vt = rex(host, "capture", "-s", b, "-b", b, "--format=vt") or ""
+        rec.update(parse(screen, "\n".join(vt.splitlines()[-40:])))
+    name = f"{rec['host']}__{sess['label']}__{b[-8:]}.txt".replace("/", "_")
+    with open(os.path.join(CAPS, name), "w") as f:
+        f.write(screen)
+    rec["capture"] = os.path.join(CAPS, name)
+    return rec
+
+
+def scan_host(host):
+    out = rex(host, "ls", "--json", timeout=45)
+    if not out:
+        return {"host": host or "local", "ok": False, "detail": "rex ls failed or timed out"}, []
+    jobs = []
+    for s in json.loads(out)["sessions"]:
+        ins = json.loads(rex(host, "session", "inspect", s["session_id"], "--json") or "{}")
+        for w in ins.get("windows", []):
+            for layer in w.get("layers", []):
+                for blk in layer.get("blocks", []):
+                    jobs.append((host, s, w, blk))
+    with ThreadPoolExecutor(8) as ex:
+        recs = list(ex.map(lambda j: scan_block(*j), jobs))
+    return {"host": host or "local", "ok": True}, recs
+
+
+def reviews():
+    """PRs waiting for my review. On failure keep the error, so the dashboard never shows a false 0."""
+    try:
+        p = subprocess.run(["gh", "api", "-X", "GET", "search/issues", "-f",
+                            "q=is:pr is:open review-requested:@me", "-f", "per_page=50"],
+                           capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return {"error": "gh timed out"}
+    if p.returncode:
+        return {"error": (p.stderr.strip().splitlines() or ["gh failed"])[-1][:120]}
+    return {"items": [{"url": i["html_url"], "title": i["title"], "author": i["user"]["login"]}
+                      for i in json.loads(p.stdout)["items"]]}
+
+
+def main():
+    os.makedirs(CAPS, exist_ok=True)
+    with ThreadPoolExecutor(len(HOSTS)) as ex:
+        results = list(ex.map(scan_host, HOSTS))
+    data = {"ts": time.time(), "hosts": [r[0] for r in results],
+            "panes": [p for r in results for p in r[1]]}
+    with open(os.path.join(STATE, "reviews.json"), "w") as f:
+        json.dump(reviews(), f, indent=1)
+    with open(os.path.join(STATE, "scan.json"), "w") as f:
+        json.dump(data, f, indent=1)
+    print(f"{len(data['panes'])} panes, {sum(p['claude'] for p in data['panes'])} claude")
+
+
+if __name__ == "__main__":
+    main()
