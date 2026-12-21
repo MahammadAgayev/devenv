@@ -194,6 +194,19 @@
         force: true
         mode: '0755'
 
+    - name: Ensure ~/.claude/skills exists
+      file:
+        path: "{{ home }}/.claude/skills"
+        state: directory
+        mode: '0755'
+
+    - name: Symlink controller skill
+      file:
+        src: "{{ devenv }}/agents/controller"
+        dest: "{{ home }}/.claude/skills/controller"
+        state: link
+        force: true
+
     # Deployed only where a go-code checkout actually exists, rather than being
     # gated on a hand-maintained workspace setting.
     - name: Check for go-code checkout

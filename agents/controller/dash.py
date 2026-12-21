@@ -27,7 +27,38 @@ def key(p):
     return f"{'local' if p['host'] == 'local' else p['host'].split('.')[0]}/{p['session']}"
 
 
+def head(k=3):
+    """Attention head: only what needs the user now. Top-k ranked asks, who is working, one risk line."""
+    scan, notes = load("scan.json", {"panes": []}), load("notes.json", {})
+    agents = [p for p in scan["panes"] if p["claude"] and p["session"] != "controller"]
+    name = lambda p: p["session"]
+    asks = sorted(((a.get("rank", 9), name(p), a) for p in agents
+                   for a in notes.get(key(p), {}).get("attention", []) if a.get("kind") != "info"),
+                  key=lambda x: x[0])
+    working = [p for p in agents if p.get("state") == "working"]
+    age = int((time.time() - scan.get("ts", 0)) / 60)
+    print(f"{len(working)} working · {len({n for _, n, _ in asks})} waiting on you · "
+          f"{len(asks)} asks" + c("dim", f"   scan {age}m ago"))
+    for i, (_, n, a) in enumerate(asks[:k], 1):
+        mark = "▲" if a.get("kind") in ("blocker", "approval") else "◆"
+        print(f" {i} {c(KIND.get(a.get('kind'), 'dim'), mark)} {n:<20} {a['text'][:90] + ('…' if len(a['text']) > 90 else '')}")
+    if len(asks) > k:
+        print(c("dim", f"   +{len(asks) - k} more: dash.py --full"))
+    for p in working:
+        n = notes.get(key(p), {})
+        print(f" {c('grn', '▶')} {name(p):<20} {bar(n.get('progress'))}  {n.get('task', '')[:50]}")
+    full = [f"{name(p)} {p['ctx_pct']}%" for p in agents if (p.get("ctx_pct") or 0) >= 90]
+    if full:
+        print(f" {c('red', '⚠')} context nearly full: " + ", ".join(full))
+    changed = [name(p) for p in agents if p.get("changed")]
+    if changed:
+        print(f" {c('cyn', 'Δ')} changed since last scan: " + ", ".join(changed))
+
+
 def main():
+    if "--full" not in sys.argv:
+        k = int(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 3
+        return head(k)
     scan, notes = load("scan.json", {"panes": [], "hosts": []}), load("notes.json", {})
     agents = [p for p in scan["panes"] if p["claude"] and p["session"] != "controller"]
     age = int((time.time() - scan.get("ts", 0)) / 60)

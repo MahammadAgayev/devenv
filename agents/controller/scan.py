@@ -136,6 +136,13 @@ def main():
         results = list(ex.map(scan_host, HOSTS))
     data = {"ts": time.time(), "hosts": [r[0] for r in results],
             "panes": [p for r in results for p in r[1]]}
+    # Screens differ every scan (timers in the status line), so compare parsed facts instead.
+    old_path = os.path.join(STATE, "scan.json")
+    old = {p["block_id"]: p for p in json.load(open(old_path))["panes"]} if os.path.exists(old_path) else {}
+    facts = ("state", "last_done", "cost", "question", "recap", "prs")
+    for p in data["panes"]:
+        o = old.get(p["block_id"])
+        p["changed"] = o is None or any(o.get(f) != p.get(f) for f in facts)
     with open(os.path.join(STATE, "reviews.json"), "w") as f:
         json.dump(reviews(), f, indent=1)
     with open(os.path.join(STATE, "scan.json"), "w") as f:

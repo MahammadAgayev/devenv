@@ -32,16 +32,19 @@ Don't be shy to spawn a lot of agent sessions, use rex to spawn and run claude.
    `reviews.json` and one screen capture per pane in `captures/`.
    Hosts come from `~/.config/controller/hosts`, one per line. Never run `rex hosts check`:
    it connects to every known host, and an ssh connection wakes a snapshotted machine.
-2. Judge: for each agent whose screen changed, read its capture tail. Update
+2. Judge: for each agent with `"changed": true` in scan.json, read its capture tail. Update
    `~/.local/state/controller/notes.json`:
    ```json
    {"host/session": {"task": "short", "progress": 70,
      "attention": [{"rank": 1, "kind": "decision|approval|blocker|review|info", "text": "..."}]}}
    ```
    `progress` is your estimate. Rank across all sessions, most urgent first.
+   Keep each `text` under 80 characters: the ask, not the story.
    A dim prompt-box text is Claude's suggestion (`suggestion`), not the user's draft (`draft`).
-3. Show: `python3 <skill-dir>/dash.py --color` and print its output.
-   Below it, list only what changed since the last tick.
+3. Show: run `python3 <skill-dir>/dash.py` and paste its output into your reply in a code
+   block. Show it in Claude only, never in a Rex pane. It is an attention head: the top 3
+   asks, who is working, context-full risk, and what changed. Add nothing else unless
+   something changed. Use `dash.py --full` only when the user asks for everything.
 
 ## Rules
 
