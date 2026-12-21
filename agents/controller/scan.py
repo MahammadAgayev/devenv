@@ -84,7 +84,7 @@ def scan_block(host, sess, win, blk):
     screen = "\n".join(screen.splitlines()[-TAIL:])
     # Some hosts start claude through a wrapper, so also detect the Claude Code UI on screen.
     is_claude = (fg.get("argv0") == "claude" or "/claude/" in fg.get("path", "")
-                 or "shift+tab to cycle" in screen)
+                 or "shift+tab to cycle" in screen or "⏵⏵" in screen)
     rec = {
         "host": host or "local", "session": sess["label"], "session_id": sess["session_id"],
         "window": win.get("label"), "block_id": b, "program": fg.get("argv0") or fg.get("name"),
