@@ -130,6 +130,24 @@ def reviews():
                       for i in json.loads(p.stdout)["items"]]}
 
 
+def done_ts(text, now):
+    """Turn Claude's "done 3:39 PM" / "Thursday 2:21 PM" into a timestamp. Unknown: now."""
+    import datetime as dt
+    m = re.match(r"(?:(\w+day) )?(\d{1,2}:\d\d [AP]M)$", (text or "").strip())
+    if not m:
+        return now
+    today = dt.datetime.fromtimestamp(now)
+    t = dt.datetime.strptime(m[2], "%I:%M %p").time()
+    day = today.date()
+    if not m[1] and t > today.time():
+        day -= dt.timedelta(days=1)  # a time later than now was yesterday
+    if m[1]:
+        days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+        back = (today.weekday() - days.index(m[1].lower())) % 7 or 7
+        day -= dt.timedelta(days=back)
+    return dt.datetime.combine(day, t).timestamp()
+
+
 def main():
     os.makedirs(CAPS, exist_ok=True)
     with ThreadPoolExecutor(len(HOSTS)) as ex:
@@ -143,6 +161,11 @@ def main():
     for p in data["panes"]:
         o = old.get(p["block_id"])
         p["changed"] = o is None or any(o.get(f) != p.get(f) for f in facts)
+        # Last time we saw the agent act or the user type; page.py hides agents quiet for 24 h.
+        if p["changed"] or p.get("state") in ("working", "draft"):
+            p["active_ts"] = data["ts"] if o else done_ts(p.get("last_done"), data["ts"])
+        else:
+            p["active_ts"] = o.get("active_ts") or done_ts(p.get("last_done"), data["ts"])
     with open(os.path.join(STATE, "reviews.json"), "w") as f:
         json.dump(reviews(), f, indent=1)
     with open(os.path.join(STATE, "scan.json"), "w") as f:
