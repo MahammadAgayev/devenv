@@ -160,8 +160,11 @@ def main():
     facts = ("state", "last_done", "cost", "question", "recap", "prs")
     for p in data["panes"]:
         o = old.get(p["block_id"])
+        if p.get("program") is None and o:  # cannot read the pane now: keep the last good facts
+            p.update({**o, "changed": False, "read_failed": True})
+            continue
         p["changed"] = o is None or any(o.get(f) != p.get(f) for f in facts)
-        # Last time we saw the agent act or the user type; page.py hides agents quiet for 24 h.
+        # Last time we saw the agent act or the user type; page.py hides quiet agents (ACTIVE_SECS).
         if p["changed"] or p.get("state") in ("working", "draft"):
             p["active_ts"] = data["ts"] if o else done_ts(p.get("last_done"), data["ts"])
         else:
