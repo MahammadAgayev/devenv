@@ -82,7 +82,7 @@
       "mcp__monorepo-experts-mcp-server__update_build_files",
       "mcp__monorepo-experts-mcp-server__get_coverage_report"
     ],
-    "defaultMode": "default"
+    "defaultMode": "auto"
   },
   "autoMode": {
     "allow": [
@@ -442,11 +442,11 @@
   },
   "enabledPlugins": {
     "agent-guard@agent-marketplace": true,
-    "agent-observability@agent-marketplace": true,
+    "agent-observability@agent-marketplace": false,
     "code-mode@agent-marketplace": true,
-    "cost-check@agent-marketplace": true,
-    "data-analyst@agent-marketplace": true,
-    "frontend-design@claude-plugins-official": true,
+    "cost-check@agent-marketplace": false,
+    "data-analyst@agent-marketplace": false,
+    "frontend-design@claude-plugins-official": false,
     "google-workspace@agent-marketplace": true,
     "gopls-lsp@claude-plugins-official": true,
     "impact-resume-verifier@ams-prodeng": true,
@@ -454,8 +454,9 @@
     "lua-lsp@claude-plugins-official": true,
     "slack@agent-marketplace": true,
     "uber-dev@agent-marketplace": true,
-    "uber-reviewer@agent-marketplace": true,
-    "vibe@vibe-apps": true
+    "uber-reviewer@agent-marketplace": false,
+    "vibe@vibe-apps": true,
+    "pr-panel@ams-prodeng": false
   },
   "extraKnownMarketplaces": {
     "ams-prodeng": {
