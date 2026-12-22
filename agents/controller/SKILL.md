@@ -57,6 +57,8 @@ Put no flag after the prompt: claude reads it and exits. Check the pane 20 s lat
    `progress` is your estimate. Rank across all sessions, most urgent first.
    Keep each `text` under 80 characters: the ask, not the story.
    A dim prompt-box text is Claude's suggestion (`suggestion`), not the user's draft (`draft`).
+   When an agent is working again, its old asks are answered or moot: delete them unless the
+   screen still shows the question. Never call something a blocker while the agent works on.
 3. Show: run `python3 <skill-dir>/page.py --md`. It rewrites the local page
    `~/.local/state/controller/dashboard.html` (graphs, reloads every 60 s) and prints a
    Markdown update. On the first tick of a session, open the page once: `open <page>` (local Mac only).

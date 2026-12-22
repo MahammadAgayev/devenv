@@ -35,8 +35,9 @@ def collect():
     for g in agents:
         g["active"] = g.get("state") in ("working", "draft") or \
             scan.get("ts", 0) - (g.get("active_ts") or 0) < ACTIVE_SECS
-    asks = sorted(((a.get("rank", 99), g["key"], a) for g in agents if g["active"] for a in g["attention"]
-                   if a.get("kind") != "info"), key=lambda x: x[0])
+    # An agent that is working again has moved on: its old asks are likely stale, so they sink and get marked.
+    asks = sorted(((a.get("rank", 99) + 1000 * (g.get("state") == "working"), g["key"], {**a, "stale": g.get("state") == "working"})
+                   for g in agents if g["active"] for a in g["attention"] if a.get("kind") != "info"), key=lambda x: x[0])
     return scan, agents, asks, load("reviews.json", {"error": "never fetched"})
 
 
@@ -104,7 +105,7 @@ def render(scan, agents, asks, rv):
                         for s, v in states.items())
     ask_rows = "".join(
         f'<tr><td class="n">{i}</td><td><span class="tag {"urgent" if a.get("kind") in URGENT else a.get("kind")}">'
-        f'{e(a.get("kind"))}</span></td><td class="s">{e(k.split("/")[-1])}</td><td>{e(a["text"])}</td></tr>'
+        f'{e(a.get("kind"))}</span></td><td class="s">{e(k.split("/")[-1])}</td><td>{e(a["text"])}{' <span class="muted small">(agent is working again: may be stale)</span>' if a.get("stale") else ""}</td></tr>'
         for i, (_, k, a) in enumerate(asks, 1)) or '<tr><td colspan="4" class="muted">Nothing needs you.</td></tr>'
     def ago(g):
         h = (scan.get("ts", 0) - (g.get("active_ts") or 0)) / 3600
@@ -178,7 +179,7 @@ def markdown(agents, asks, rv, k=3):
     out = []
     if asks:
         out += ["| # | Session | Kind | Ask |", "|---|---|---|---|"]
-        out += [f"| {i} | {s.split('/')[-1]} | {a.get('kind')} | {a['text']} |"
+        out += [f"| {i} | {s.split('/')[-1]} | {a.get('kind')} | {a['text']}{' (agent working again, may be stale)' if a.get('stale') else ''} |"
                 for i, (_, s, a) in enumerate(asks[:k], 1)]
         if len(asks) > k:
             out.append(f"\n{len(asks) - k} more asks on the page.")
