@@ -51,6 +51,48 @@ def meter(pct, color, label):
             f'<span>{pct}%</span></div>')
 
 
+def pr_ref(url):
+    """github.com/uber-code/go-code/pull/123 -> go-code #123; .../D123 -> D123."""
+    parts = url.rstrip("/").split("/")
+    if "pull" in parts:
+        i = parts.index("pull")
+        return f"{parts[i - 1]} #{parts[i + 1]}"
+    return parts[-1]
+
+
+def days_ago(day):
+    try:
+        d = (time.time() - time.mktime(time.strptime(day[:10], "%Y-%m-%d"))) / 86400
+    except ValueError:
+        return "?"
+    return "today" if d < 1 else f"{d:.0f} d" if d < 14 else f"{d / 7:.0f} w"
+
+
+def pr_section(items):
+    if not items:
+        return '<p class="muted">No open PRs.</p>'
+    groups = [("Checks failing", [r for r in items if r.get("checks") == "failing"]),
+              ("Ready for review", [r for r in items if r.get("checks") != "failing" and not r.get("draft")]),
+              ("Drafts", [r for r in items if r.get("checks") != "failing" and r.get("draft")])]
+    bar = "".join(f'<div style="flex:{len(g)};background:{c}" title="{n}: {len(g)}"></div>'
+                  for (n, g), c in zip(groups, (ACCENT, TEXT, LINE)) if g)
+    out = [f'<div class="stack">{bar}</div><div class="muted small" style="margin:6px 0 4px">'
+           + " · ".join(f"{n} {len(g)}" for n, g in groups) + "</div>"]
+    for name, group in groups:
+        if not group:
+            continue
+        out.append(f'<div class="group">{name} <span class="muted">{len(group)}</span></div><table class="prs">')
+        for r in sorted(group, key=lambda r: r.get("updated", ""), reverse=True):
+            checks = r.get("checks") or "unknown"
+            out.append(
+                f'<tr><td class="dot"><i class="c-{e(checks)}" title="checks {e(checks)}"></i></td>'
+                f'<td class="ref">{e(pr_ref(r["url"]))}</td>'
+                f'<td class="title"><a href="{e(r["url"])}" title="{e(r.get("title"))}">{e(r.get("title") or r["url"])}</a></td>'
+                f'<td class="r muted">{days_ago(r.get("updated", ""))}</td></tr>')
+        out.append("</table>")
+    return "".join(out)
+
+
 def render(scan, agents, asks, rv):
     age = int((time.time() - scan.get("ts", 0)) / 60)
     states = {s: sum(a.get("state") == s for a in agents if a["active"]) for s in ("working", "needs-you", "draft", "idle")}
@@ -93,13 +135,7 @@ def render(scan, agents, asks, rv):
     if "error" in rv:
         reviews = f'<p class="urgent-text">My PRs unavailable: {e(rv["error"])}. This is not zero.</p>'
     else:
-        items = rv.get("items", [])
-        reviews = ("".join(f'<li><a href="{e(r["url"])}">{e(r.get("title") or r["url"])}</a> '
-                           f'<span class="tag {"urgent" if r.get("checks") == "failing" else ""}">{"draft · " if r.get("draft") else ""}'
-                           f'checks {e(r.get("checks") or "unknown")}</span> '
-                           f'<span class="muted">{e(r.get("updated", ""))}</span></li>' for r in items)
-                   or '<li class="muted">No open PRs.</li>')
-        reviews = f"<ul>{reviews}</ul>"
+        reviews = pr_section(rv.get("items", []))
     hosts = " · ".join(f'{e(h["host"].split(".")[0])} {"✓" if h["ok"] else "✗ down"}' for h in scan.get("hosts", []))
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="60">
 <title>Controller · {len(asks)} asks</title><style>
@@ -116,7 +152,13 @@ td.s{{font-weight:600;white-space:nowrap}} tr.changed td:first-child{{box-shadow
 .state{{font-size:13px;color:{MUTED}}} .state.working{{color:{ACCENT};font-weight:600}} .state.needs-you,.state.draft{{color:{TEXT}}}
 .meter{{position:relative;width:140px;height:18px;background:{LINE};border-radius:4px}}
 .meter div{{height:100%;border-radius:4px}} .meter span{{position:absolute;right:6px;top:0;font-size:12px;line-height:18px}}
-details{{margin-top:16px}} summary{{cursor:pointer;color:{MUTED}}}
+details{{margin-top:16px}}
+.group{{font-weight:600;margin:18px 0 2px}} table.prs{{table-layout:fixed}}
+table.prs td{{vertical-align:middle;padding:6px;border-bottom:1px solid {LINE}}} td.dot{{width:14px}} td.ref{{width:130px;color:{MUTED};font-size:13px;white-space:nowrap}}
+td.title{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}} table.prs td.r{{width:56px}}
+td.title a{{color:{TEXT};text-decoration:none}} td.title a:hover{{color:{ACCENT};text-decoration:underline}}
+i[class^=c-]{{display:inline-block;width:9px;height:9px;border-radius:50%;background:{LINE};border:1px solid {MUTED}}}
+i.c-failing{{background:{ACCENT};border-color:{ACCENT}}} i.c-passing{{background:{MUTED};border-color:{MUTED}}} summary{{cursor:pointer;color:{MUTED}}}
 .meter.none{{background:none;color:{MUTED}}} .urgent-text{{color:{ACCENT}}} a{{color:{ACCENT}}}
 </style></head><body>
 <h1>Controller</h1><div class="muted">scan {age} min ago · {time.strftime('%H:%M')} · {hosts} · reloads every 60 s</div>
