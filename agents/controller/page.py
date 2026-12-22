@@ -95,7 +95,7 @@ def render(scan, agents, asks, rv):
     else:
         items = rv.get("items", [])
         reviews = ("".join(f'<li><a href="{e(r["url"])}">{e(r.get("title") or r["url"])}</a> '
-                           f'<span class="muted">{e(r.get("author", ""))}</span></li>' for r in items)
+                           f'<span class="muted">{e(r.get("author", ""))} · {e(r.get("updated", ""))}</span></li>' for r in items)
                    or '<li class="muted">No review requests.</li>')
         reviews = f"<ul>{reviews}</ul>"
     hosts = " · ".join(f'{e(h["host"].split(".")[0])} {"✓" if h["ok"] else "✗ down"}' for h in scan.get("hosts", []))
@@ -150,6 +150,8 @@ def markdown(agents, asks, rv, k=3):
         out.append(f"{old} agents quiet for more than {ACTIVE_SECS // 3600} h are under Older on the page.")
     if "error" in rv:
         out.append(f"Review requests: unknown (`{rv['error']}`), not zero.")
+    else:
+        out.append(f"Review requests: {len(rv.get('items', []))} PRs wait for you (list on the page).")
     out.append(f"Page: {PAGE}")
     return "\n".join(out)
 

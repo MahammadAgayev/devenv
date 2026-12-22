@@ -117,17 +117,27 @@ def scan_host(host):
 
 
 def reviews():
-    """PRs waiting for my review. On failure keep the error, so the dashboard never shows a false 0."""
+    """PRs waiting for my review. On failure keep the error, so the dashboard never shows a false 0.
+
+    gh cannot do this: the uber-code org blocks the gh app (403) and its search returns 502.
+    code-mcp's inbox covers GitHub PRs and Phabricator diffs.
+    """
+    args = {"user_name": "@me", "inbox_view": "assigned_to_me", "page_size": 50, "page_number": 1}
     try:
-        p = subprocess.run(["gh", "api", "-X", "GET", "search/issues", "-f",
-                            "q=is:pr is:open review-requested:@me", "-f", "per_page=50"],
-                           capture_output=True, text=True, timeout=30)
-    except subprocess.TimeoutExpired:
-        return {"error": "gh timed out"}
+        p = subprocess.run(["aifx", "mcp", "call", "code-mcp", "get_user_inbox", "--args", json.dumps(args)],
+                           capture_output=True, text=True, timeout=60, cwd=os.path.expanduser("~"))
+    except (subprocess.TimeoutExpired, FileNotFoundError) as err:
+        return {"error": f"code-mcp inbox: {err}"[:120]}
     if p.returncode:
-        return {"error": (p.stderr.strip().splitlines() or ["gh failed"])[-1][:120]}
-    return {"items": [{"url": i["html_url"], "title": i["title"], "author": i["user"]["login"]}
-                      for i in json.loads(p.stdout)["items"]]}
+        msg = (p.stdout.strip() or p.stderr.strip() or "aifx failed").splitlines()[-1]
+        return {"error": f"code-mcp inbox: {msg}"[:120]}
+    try:
+        d = json.loads(p.stdout)
+    except ValueError:
+        return {"error": "code-mcp inbox: reply is not JSON"}
+    return {"query": d.get("query", ""), "items": [
+        {"url": i["url"], "title": i["title"], "author": i.get("author_username", ""),
+         "updated": i.get("updated_at", "")[:10]} for i in d.get("review_items", [])]}
 
 
 def done_ts(text, now):
