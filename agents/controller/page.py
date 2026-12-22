@@ -10,7 +10,7 @@ STATE = os.environ.get("CONTROLLER_STATE", os.path.expanduser("~/.local/state/co
 PAGE = os.path.join(STATE, "dashboard.html")
 BG, TEXT, ACCENT, MUTED, LINE = "#fdf3ec", "#4d3a33", "#e07a4f", "#8a746a", "#ead8cc"
 URGENT = ("blocker", "approval")
-ACTIVE_SECS = 24 * 3600  # agents quiet longer than this go under "Older"
+ACTIVE_SECS = 6 * 3600  # agents quiet longer than this go under "Older"
 KIND_ORDER = {"blocker": 0, "approval": 1, "decision": 2, "review": 3, "info": 4}
 
 
@@ -86,9 +86,9 @@ def render(scan, agents, asks, rv):
             '<td class="r">cost</td><td>task</td></tr>')
     active = [g for g in agents if g["active"]]
     old = [g for g in agents if not g["active"]]
-    agent_rows = f"<table>{head}{rows(active)}</table>" if active else '<p class="muted">No agent active in 24 h.</p>'
+    agent_rows = f"<table>{head}{rows(active)}</table>" if active else f'<p class="muted">No agent active in {ACTIVE_SECS // 3600} h.</p>'
     if old:
-        agent_rows += (f'<details><summary>Older: {len(old)} agents quiet for more than 24 h</summary>'
+        agent_rows += (f'<details><summary>Older: {len(old)} agents quiet for more than {ACTIVE_SECS // 3600} h</summary>'
                        f'<table>{head}{rows(old)}</table></details>')
     if "error" in rv:
         reviews = f'<p class="urgent-text">Review requests unavailable: {e(rv["error"])}. This is not zero.</p>'
@@ -124,7 +124,7 @@ details{{margin-top:16px}} summary{{cursor:pointer;color:{MUTED}}}
 <div class="kpi"><b>${sum(a.get('cost', 0) for a in agents):.0f}</b><span>session cost</span></div></div>
 <div class="stack">{stack}</div><div class="muted small" style="margin-top:6px">{legend}</div>
 <h2>Needs you, most urgent first</h2><table>{ask_rows}</table>
-<h2>Active agents (last 24 h)</h2><div class="muted small">Progress is the controller's estimate. Orange edge: changed since last scan. Asks of older agents stay with them under Older.</div>
+<h2>Active agents (last {ACTIVE_SECS // 3600} h)</h2><div class="muted small">Progress is the controller's estimate. Orange edge: changed since last scan. Asks of older agents stay with them under Older.</div>
 {agent_rows}
 <h2>Review requests</h2>{reviews}
 </body></html>"""
@@ -147,7 +147,7 @@ def markdown(agents, asks, rv, k=3):
     if full:
         out.append("Context nearly full: " + ", ".join(full) + ".")
     if old:
-        out.append(f"{old} agents quiet for more than 24 h are under Older on the page.")
+        out.append(f"{old} agents quiet for more than {ACTIVE_SECS // 3600} h are under Older on the page.")
     if "error" in rv:
         out.append(f"Review requests: unknown (`{rv['error']}`), not zero.")
     out.append(f"Page: {PAGE}")
