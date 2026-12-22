@@ -113,7 +113,24 @@ def scan_host(host):
                     jobs.append((host, s, w, blk))
     with ThreadPoolExecutor(8) as ex:
         recs = list(ex.map(lambda j: scan_block(*j), jobs))
+    peers = claude_peers(host)
+    for r in recs:
+        r.update(peers.get(r["block_id"], {}))
+        if r.get("status") == "busy":
+            r["state"] = "working"
     return {"host": host or "local", "ok": True}, recs
+
+
+def claude_peers(host):
+    """Claude Code's session registry on HOST, keyed by Rex block id (see peers.py). {} on failure."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "peers.py")
+    cmd = ["python3", script] if not host else ["ssh", "-o", "BatchMode=yes", host, "python3", "-"]
+    try:
+        with open(script) as f:
+            p = subprocess.run(cmd, stdin=f if host else None, capture_output=True, text=True, timeout=45)
+        return json.loads(p.stdout) if p.returncode == 0 else {}
+    except (subprocess.TimeoutExpired, ValueError):
+        return {}
 
 
 def reviews():
@@ -169,7 +186,7 @@ def main():
     # Screens differ every scan (timers in the status line), so compare parsed facts instead.
     old_path = os.path.join(STATE, "scan.json")
     old = {p["block_id"]: p for p in json.load(open(old_path))["panes"]} if os.path.exists(old_path) else {}
-    facts = ("state", "last_done", "cost", "question", "recap", "prs")
+    facts = ("state", "last_done", "cost", "question", "recap", "prs", "last")
     for p in data["panes"]:
         o = old.get(p["block_id"])
         if p.get("program") is None and o:  # cannot read the pane now: keep the last good facts
@@ -177,7 +194,11 @@ def main():
             continue
         p["changed"] = o is None or any(o.get(f) != p.get(f) for f in facts)
         # Last time we saw the agent act or the user type; page.py hides quiet agents (ACTIVE_SECS).
-        if p["changed"] or p.get("state") in ("working", "draft"):
+        if p.get("last_ts"):  # exact time of the agent's last message, from its session log
+            import datetime as dt
+            ts = dt.datetime.fromisoformat(p["last_ts"].replace("Z", "+00:00")).timestamp()
+            p["active_ts"] = data["ts"] if p.get("state") in ("working", "draft") else ts
+        elif p["changed"] or p.get("state") in ("working", "draft"):
             p["active_ts"] = data["ts"] if o else done_ts(p.get("last_done"), data["ts"])
         else:
             p["active_ts"] = o.get("active_ts") or done_ts(p.get("last_done"), data["ts"])
