@@ -26,10 +26,13 @@ def key(p):
 
 def collect():
     scan, notes = load("scan.json", {"panes": [], "hosts": []}), load("notes.json", {})
-    agents = []
-    for p in scan["panes"]:
-        if not p["claude"] or p["session"] == "controller":
+    agents, seen = [], set()
+    # A Rex session can hold a second, empty Claude pane: show the busiest pane once per session.
+    panes = sorted(scan["panes"], key=lambda p: (not p.get("last"), -(p.get("active_ts") or 0)))
+    for p in panes:
+        if not p["claude"] or p["session"] == "controller" or key(p) in seen:
             continue
+        seen.add(key(p))
         n = notes.get(key(p), {})
         agents.append({**p, "key": key(p), "task": n.get("task") or p.get("recap") or "",
                        "progress": n.get("progress"), "attention": n.get("attention", [])})
