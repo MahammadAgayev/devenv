@@ -73,5 +73,6 @@ Put no flag after the prompt: claude reads it and exits. Check the pane 20 s lat
   e.g. `local/my-task`). It refuses if the user's draft is in the prompt box, and
   prints `delivered` and `working`. Use `--dry-run` to check first. Never pass `--force`
   without the user's OK. After sending, mark the item as info in notes.json.
-- If `reviews.json` has `error`, show the error. Never show it as zero review requests.
+- `reviews.json` holds my open PRs (code-mcp inbox, `authored_by_me`). If it has `error`,
+  show the error. Never show it as zero PRs.
 - Keep host names, captures and notes out of git.

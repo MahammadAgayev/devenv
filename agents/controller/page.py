@@ -91,12 +91,14 @@ def render(scan, agents, asks, rv):
         agent_rows += (f'<details><summary>Older: {len(old)} agents quiet for more than {ACTIVE_SECS // 3600} h</summary>'
                        f'<table>{head}{rows(old)}</table></details>')
     if "error" in rv:
-        reviews = f'<p class="urgent-text">Review requests unavailable: {e(rv["error"])}. This is not zero.</p>'
+        reviews = f'<p class="urgent-text">My PRs unavailable: {e(rv["error"])}. This is not zero.</p>'
     else:
         items = rv.get("items", [])
         reviews = ("".join(f'<li><a href="{e(r["url"])}">{e(r.get("title") or r["url"])}</a> '
-                           f'<span class="muted">{e(r.get("author", ""))} · {e(r.get("updated", ""))}</span></li>' for r in items)
-                   or '<li class="muted">No review requests.</li>')
+                           f'<span class="tag {"urgent" if r.get("checks") == "failing" else ""}">{"draft · " if r.get("draft") else ""}'
+                           f'checks {e(r.get("checks") or "unknown")}</span> '
+                           f'<span class="muted">{e(r.get("updated", ""))}</span></li>' for r in items)
+                   or '<li class="muted">No open PRs.</li>')
         reviews = f"<ul>{reviews}</ul>"
     hosts = " · ".join(f'{e(h["host"].split(".")[0])} {"✓" if h["ok"] else "✗ down"}' for h in scan.get("hosts", []))
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="60">
@@ -126,7 +128,7 @@ details{{margin-top:16px}} summary{{cursor:pointer;color:{MUTED}}}
 <h2>Needs you, most urgent first</h2><table>{ask_rows}</table>
 <h2>Active agents (last {ACTIVE_SECS // 3600} h)</h2><div class="muted small">Progress is the controller's estimate. Orange edge: changed since last scan. Asks of older agents stay with them under Older.</div>
 {agent_rows}
-<h2>Review requests</h2>{reviews}
+<h2>My open PRs</h2>{reviews}
 </body></html>"""
 
 
@@ -149,9 +151,11 @@ def markdown(agents, asks, rv, k=3):
     if old:
         out.append(f"{old} agents quiet for more than {ACTIVE_SECS // 3600} h are under Older on the page.")
     if "error" in rv:
-        out.append(f"Review requests: unknown (`{rv['error']}`), not zero.")
+        out.append(f"My PRs: unknown (`{rv['error']}`), not zero.")
     else:
-        out.append(f"Review requests: {len(rv.get('items', []))} PRs wait for you (list on the page).")
+        items = rv.get("items", [])
+        failing = sum(r.get("checks") == "failing" for r in items)
+        out.append(f"My open PRs: {len(items)}, {failing} with failing checks (list on the page).")
     out.append(f"Page: {PAGE}")
     return "\n".join(out)
 

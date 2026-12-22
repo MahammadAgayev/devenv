@@ -117,12 +117,12 @@ def scan_host(host):
 
 
 def reviews():
-    """PRs waiting for my review. On failure keep the error, so the dashboard never shows a false 0.
+    """My open PRs (authored by me, open or draft). On failure keep the error, so the dashboard never shows a false 0.
 
     gh cannot do this: the uber-code org blocks the gh app (403) and its search returns 502.
     code-mcp's inbox covers GitHub PRs and Phabricator diffs.
     """
-    args = {"user_name": "@me", "inbox_view": "assigned_to_me", "page_size": 50, "page_number": 1}
+    args = {"user_name": "@me", "inbox_view": "authored_by_me", "page_size": 50, "page_number": 1}
     try:
         p = subprocess.run(["aifx", "mcp", "call", "code-mcp", "get_user_inbox", "--args", json.dumps(args)],
                            capture_output=True, text=True, timeout=60, cwd=os.path.expanduser("~"))
@@ -137,7 +137,9 @@ def reviews():
         return {"error": "code-mcp inbox: reply is not JSON"}
     return {"query": d.get("query", ""), "items": [
         {"url": i["url"], "title": i["title"], "author": i.get("author_username", ""),
-         "updated": i.get("updated_at", "")[:10]} for i in d.get("review_items", [])]}
+         "updated": i.get("updated_at", "")[:10],
+         "draft": i.get("source_status", "").endswith("_DRAFT"),
+         "checks": i.get("checks_status", "").replace("CHECK_STATUS_", "").lower()} for i in d.get("review_items", [])]}
 
 
 def done_ts(text, now):
