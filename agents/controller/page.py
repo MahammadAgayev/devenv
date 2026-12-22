@@ -9,6 +9,7 @@ import html, json, os, sys, time
 STATE = os.environ.get("CONTROLLER_STATE", os.path.expanduser("~/.local/state/controller"))
 PAGE = os.path.join(STATE, "dashboard.html")
 BG, TEXT, ACCENT, MUTED, LINE = "#fdf3ec", "#4d3a33", "#e07a4f", "#8a746a", "#ead8cc"
+FAIL, PASS = "#b8382e", "#5e8c55"  # check states: red reads as broken, green as ready
 URGENT = ("blocker", "approval")
 ACTIVE_SECS = 6 * 3600  # agents quiet longer than this go under "Older"
 KIND_ORDER = {"blocker": 0, "approval": 1, "decision": 2, "review": 3, "info": 4}
@@ -76,13 +77,13 @@ def pr_section(items):
               ("Ready for review", [r for r in items if r.get("checks") != "failing" and not r.get("draft")]),
               ("Drafts", [r for r in items if r.get("checks") != "failing" and r.get("draft")])]
     bar = "".join(f'<div style="flex:{len(g)};background:{c}" title="{n}: {len(g)}"></div>'
-                  for (n, g), c in zip(groups, (ACCENT, TEXT, LINE)) if g)
+                  for (n, g), c in zip(groups, (FAIL, PASS, LINE)) if g)
     out = [f'<div class="stack">{bar}</div><div class="muted small" style="margin:6px 0 4px">'
            + " · ".join(f"{n} {len(g)}" for n, g in groups) + "</div>"]
     for name, group in groups:
         if not group:
             continue
-        out.append(f'<div class="group">{name} <span class="muted">{len(group)}</span></div><table class="prs">')
+        out.append(f'<div class="group g{groups.index((name, group))}">{name} <span class="muted">{len(group)}</span></div><table class="prs">')
         for r in sorted(group, key=lambda r: r.get("updated", ""), reverse=True):
             checks = r.get("checks") or "unknown"
             out.append(
@@ -159,7 +160,8 @@ table.prs td{{vertical-align:middle;padding:6px;border-bottom:1px solid {LINE}}}
 td.title{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}} table.prs td.r{{width:56px}}
 td.title a{{color:{TEXT};text-decoration:none}} td.title a:hover{{color:{ACCENT};text-decoration:underline}}
 i[class^=c-]{{display:inline-block;width:9px;height:9px;border-radius:50%;background:{LINE};border:1px solid {MUTED}}}
-i.c-failing{{background:{ACCENT};border-color:{ACCENT}}} i.c-passing{{background:{MUTED};border-color:{MUTED}}} summary{{cursor:pointer;color:{MUTED}}}
+i.c-failing{{background:{FAIL};border-color:{FAIL}}} i.c-passing{{background:{PASS};border-color:{PASS}}}
+.group.g0{{color:{FAIL}}} .group.g1{{color:{PASS}}} summary{{cursor:pointer;color:{MUTED}}}
 .meter.none{{background:none;color:{MUTED}}} .urgent-text{{color:{ACCENT}}} a{{color:{ACCENT}}}
 </style></head><body>
 <h1>Controller</h1><div class="muted">scan {age} min ago · {time.strftime('%H:%M')} · {hosts} · reloads every 60 s</div>
