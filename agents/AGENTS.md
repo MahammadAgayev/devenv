@@ -25,6 +25,9 @@
 
 ## Writing
 - Answer first, then evidence. Give any risk in one line after it.
+- End each turn's last message with:
+  - Brief: what you did and what you checked, in 1-3 lines.
+  - Waiting on you: each item I must decide or do, one line each, with the exact action. If none, say "Nothing waits on you."
 - Simple Technical English (ASD-STE100), B1-B2: short sentences, one idea each, common words. Define each term.
 - Explain with small code: the naive version, why it breaks, the fix. Pseudocode is fine. Under 15 lines per block.
 - Show, do not describe. A table, quote or count beats a paragraph.
@@ -44,6 +47,7 @@
   - fix: fix the bot comment, then resolve its thread. If no tool can resolve, give me the thread links.
   - brief: give me each comment's link and a one-line brief.
   Human comments: always brief, never autofix.
+- Every reply you post on a PR or review comment for me starts with "Claude, on behalf of Mahammad:".
 
 ## Verifying
 - Define done as a check (test, command, number). Work until it passes.
