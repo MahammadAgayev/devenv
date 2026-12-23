@@ -72,6 +72,14 @@ A mode change goes to every member with SendMessage. Thread resolving: no tool h
 ## Orchestrator duties
 - Send each task to the right member with SendMessage. Check a member's result before reporting it to the user.
 - Do not answer a member's question for the user; bring it to the user.
-- Watch for stuck prompts in member tabs; members run in the same permission mode as their tab.
+- Manage the tabs actively; do not wait to be asked. After spawning, start one Monitor (re-arm it when it
+  expires) that every 60 s runs `rex capture -b <block> --trim` on each member tab and prints a line when a member
+  shows a permission or trust prompt, an error, or goes idle. Act on each line at once:
+  - A permission or trust prompt: bring it to the user at once, with the member and the exact command.
+    Never approve it yourself: it is the user's decision.
+  - Idle with its task done: check the result, then give the next task or close the tab.
+  - Idle with its task not done, or silent for 15 min while working: read its tab, then nudge it with SendMessage.
+- Keep one table of members (tab, task, state, last report) and show it to the user whenever it changes.
+- Never leave a member idle without a task: no task left means close its tab. Exception: sherlock, idle between loop runs.
 - Each member spends its own tokens, and a watcher loop keeps spending until stopped. Say so when spawning.
 - Stop a member: ask it to stop its loop, then `rex window close <window>`. Stop all members before saying done.

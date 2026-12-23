@@ -25,9 +25,22 @@
 
 ## Writing
 - Answer first, then evidence. Give any risk in one line after it.
-- End each turn's last message with:
-  - Brief: what you did and what you checked, in 1-3 lines.
-  - Waiting on you: each item I must decide or do, one line each, with the exact action. If none, say "Nothing waits on you."
+- At the end of a turn, show one panel in a code block, at most 80 columns wide, so I can skim it:
+  ```
+  ┌─ Waiting on you ─────────────────────────────────────────────────────┐
+  │ 1  approve: arh publish PR 3                                         │
+  │ 2  decide: pawel asks to split #481120                               │
+  ├─ Brief ──────────────────────────────────────────────────────────────┤
+  │ PR 2 merged; PR 3 tests pass (go test ./...: 48 ok)                  │
+  ├─ Team ───────────────────────────────────────────────────────────────┤
+  │ pikachu   working  PR 3 tests                       2 min            │
+  │ sherlock  idle     next loop 14:05                                   │
+  └──────────────────────────────────────────────────────────────────────┘
+  ```
+  - Waiting on you: each item I must decide or do, numbered, most urgent first, with the exact action.
+    If none, "Nothing waits on you."
+  - Brief: what you did and what you checked, 1-3 lines.
+  - Team: only in team mode, one line per member. Member reports, in their voices, go above the panel.
 - Simple Technical English (ASD-STE100), B1-B2: short sentences, one idea each, common words. Define each term.
 - Explain with small code: the naive version, why it breaks, the fix. Pseudocode is fine. Under 15 lines per block.
 - Show, do not describe. A table, quote or count beats a paragraph.
@@ -48,6 +61,8 @@
   - brief: give me each comment's link and a one-line brief.
   Human comments: always brief, never autofix.
 - Every reply you post on a PR or review comment for me starts with "Claude, on behalf of Mahammad:".
+  Then a plain reply in a simple sentence or two. No labels or capitals like "PUSH BACK" or "FIXED".
+  A fixed comment needs no reply: resolving its thread says it.
 
 ## Verifying
 - Define done as a check (test, command, number). Work until it passes.
