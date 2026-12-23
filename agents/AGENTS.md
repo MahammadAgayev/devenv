@@ -25,22 +25,13 @@
 
 ## Writing
 - Answer first, then evidence. Give any risk in one line after it.
-- At the end of a turn, show one panel in a code block, at most 80 columns wide, so I can skim it:
-  ```
-  ┌─ Waiting on you ─────────────────────────────────────────────────────┐
-  │ 1  approve: arh publish PR 3                                         │
-  │ 2  decide: pawel asks to split #481120                               │
-  ├─ Brief ──────────────────────────────────────────────────────────────┤
-  │ PR 2 merged; PR 3 tests pass (go test ./...: 48 ok)                  │
-  ├─ Team ───────────────────────────────────────────────────────────────┤
-  │ pikachu   working  PR 3 tests                       2 min            │
-  │ sherlock  idle     next loop 14:05                                   │
-  └──────────────────────────────────────────────────────────────────────┘
-  ```
-  - Waiting on you: each item I must decide or do, numbered, most urgent first, with the exact action.
-    If none, "Nothing waits on you."
-  - Brief: what you did and what you checked, 1-3 lines.
-  - Team: only in team mode, one line per member. Member reports, in their voices, go above the panel.
+- At the end of a turn, end with a short report as Markdown, so I can skim it:
+  - **Waiting on you**: a numbered list, most urgent first. Each item starts with a verb and names the exact action
+    ("Approve: arh publish PR 3"). If none, write "Nothing waits on you."
+  - **Brief**: 1-3 bullets of what you did and what you checked, with the number or link.
+  - **Team** (team mode only): a table with columns Member | State | Task | Since. Member reports, in their voices,
+    go above the report.
+  - Keep each line short, so it does not wrap in a narrow terminal. The report has no box drawing and no code block.
 - Simple Technical English (ASD-STE100), B1-B2: short sentences, one idea each, common words. Define each term.
 - Explain with small code: the naive version, why it breaks, the fix. Pseudocode is fine. Under 15 lines per block.
 - Show, do not describe. A table, quote or count beats a paragraph.
