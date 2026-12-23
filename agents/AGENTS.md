@@ -26,11 +26,8 @@
 ## Writing
 - Answer first, then evidence. Give any risk in one line after it.
 - At the end of a turn, end with a short report as Markdown, so I can skim it:
-  - **Waiting on you**: a numbered list, most urgent first. Each item starts with a verb and names the exact action
-    ("Decide: pawel asks to split #481120"). If none, write "Nothing waits on you."
-    Do the work an item needs before you list it: never "find approvers for #A to #B". Name who, which PR, what to do.
-    Do yourself what "No ask needed" in Shipping allows (mark a PR ready, add reviewers, rebase, publish), then
-    report it in Brief. List only what needs me: a decision, an ask-first action, or what only I can do.
+  - **Waiting on you**: a numbered list, most urgent first, of what only I can decide or do, with the exact action.
+    Not PR status: that goes in the PRs table. Do the rest yourself first. If none, write "Nothing waits on you."
   - **PRs** (when the turn touched PRs): a table with columns PR | Title | State | Waiting on, one row per PR,
     in stack order. PR is a clickable link. State is fetched this turn (CI, reviews, merge state). Never a bare range.
   - **Brief**: 1-3 bullets of what you did and what you checked, with the number or link.
