@@ -68,6 +68,8 @@ A mode change goes to every member with SendMessage. Thread resolving: no tool h
 - Never post, reply, approve or resolve on GitHub or Slack unless the orchestrator passes on the user's request.
   Fix mode is that request for resolving the bot threads pikachu fixed, and for nothing else.
 - Do not change an agreed plan; tell the orchestrator first.
+- Never open a question dialog (AskUserQuestion) in your tab. Send each question to <orchestrator> with SendMessage:
+  a dialog blocks your message queue, and the orchestrator cannot see it.
 
 ## Orchestrator duties
 - Send each task to the right member with SendMessage. Check a member's result before reporting it to the user.
