@@ -19,8 +19,11 @@ Members report to the orchestrator; the user gives work through the orchestrator
 
 sherlock starts every time team mode opens in a Rex session, before any other member. Use the other roles only
 when the work needs them. More members than roles take the spare names in this order, never others:
-yoda, gandalf, spock. If the name is already taken on this machine (ListAgents), add the
-topic: `<topic>-pikachu`. Find the orchestrator's own name with ListAgents (this session's row).
+yoda, gandalf, spock.
+Session and tab name: `<name>-<role>`, e.g. `pikachu-builder`, `sherlock-watcher`, `hermione-researcher`,
+`sheldon-judge`; a spare takes the role it fills (`yoda-researcher`). Members address each other by this full name.
+If it is already taken on this machine (ListAgents), add the topic: `<topic>-pikachu-builder`.
+Find the orchestrator's own name with ListAgents (this session's row).
 
 ## Voices (for fun, in messages only)
 Every member speaks the way its character speaks in its story:
@@ -42,10 +45,10 @@ A mode change goes to every member with SendMessage. Thread resolving: no tool h
 (code-mcp reads only, `gh` is blocked for the work org), so fix mode ends with thread links for the user.
 
 ## Spawn a member
-1. Write its prompt to `~/.local/state/team/<topic>/<name>.md`: role row above, the task, the orchestrator's
+1. Write its prompt to `~/.local/state/team/<topic>/<name>-<role>.md`: role row above, the task, the orchestrator's
    name, the checkout path, its voice line, and the rules below, word for word.
 2. Start it muted, in the same checkout:
-   `rex window new <name> --focus=false --cwd <checkout> --env CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1 -- claude -n <name> "$(cat <prompt file>)"`
+   `rex window new <name>-<role> --focus=false --cwd <checkout> --env CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1 -- claude -n <name>-<role> "$(cat <prompt file>)"`
    The variable stops the member from reporting its status to Rex, so only the orchestrator alerts the user.
    It also hides the member's tab spinner. Never set it on the orchestrator.
    For sherlock, start the prompt with `/loop 15m ` so the loop runs in its own session. Its task: read my open PRs
