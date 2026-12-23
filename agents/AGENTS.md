@@ -40,6 +40,10 @@
 - Each finding gives file:line, the input that breaks it, and the fix. Drop what you cannot show fails.
 - Check a reviewer's comment against the code before you agree or fix.
 - Large change (new design, first publish): one fresh-context reviewer round before I see it.
+- PR comments on my PRs: autofix only bot comments (uReview, `[bot]`). Two modes, brief by default:
+  - fix: fix the bot comment, then resolve its thread. If no tool can resolve, give me the thread links.
+  - brief: give me each comment's link and a one-line brief.
+  Human comments: always brief, never autofix.
 
 ## Verifying
 - Define done as a check (test, command, number). Work until it passes.

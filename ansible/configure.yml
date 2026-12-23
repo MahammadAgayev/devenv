@@ -207,6 +207,13 @@
         state: link
         force: true
 
+    - name: Symlink team skill
+      file:
+        src: "{{ devenv }}/agents/team"
+        dest: "{{ home }}/.claude/skills/team"
+        state: link
+        force: true
+
     # Deployed only where a go-code checkout actually exists, rather than being
     # gated on a hand-maintained workspace setting.
     - name: Check for go-code checkout
