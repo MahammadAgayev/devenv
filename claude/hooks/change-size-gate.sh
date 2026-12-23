@@ -8,7 +8,8 @@ input=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input" 2>/dev/null)
 cwd=$(jq -r '.cwd // ""' <<<"$input" 2>/dev/null)
 
-# Quoted text (commit messages) can look like flags, so match on the command without it.
+# Heredoc bodies and quoted text (commit messages) can look like commands, so match on the command without them.
+cmd=$(perl -0pe 's/<<-?[ \t]*(["\x27]?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)/$3/gs' <<<"$cmd")
 cmd=$(sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g" <<<"$cmd")
 git_sub='(^|[^[:alnum:]_./-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+'
 grep -qE "${git_sub}commit([[:space:]]|$)" <<<"$cmd" || exit 0
@@ -20,7 +21,7 @@ git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 base=HEAD
 grep -qE -- '--amend' <<<"$cmd" && base=HEAD~1
-# `commit -a` also takes unstaged tracked changes; a `git add` in the same command can take untracked files too.
+# `git add` in the same command: the gate cannot tell what will be staged. `commit -a` also takes unstaged tracked changes.
 adds=0
 grep -qE "${git_sub}add[[:space:]]" <<<"$cmd" && adds=1
 if [ "$adds" = 1 ]; then
