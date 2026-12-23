@@ -27,8 +27,10 @@
 - Answer first, then evidence. Give any risk in one line after it.
 - At the end of a turn, end with a short report as Markdown, so I can skim it:
   - **Waiting on you**: a numbered list, most urgent first. Each item starts with a verb and names the exact action
-    ("Approve: arh publish PR 3"). If none, write "Nothing waits on you."
+    ("Decide: pawel asks to split #481120"). If none, write "Nothing waits on you."
     Do the work an item needs before you list it: never "find approvers for #A to #B". Name who, which PR, what to do.
+    Do yourself what "No ask needed" in Shipping allows (mark a PR ready, add reviewers, rebase, publish), then
+    report it in Brief. List only what needs me: a decision, an ask-first action, or what only I can do.
   - **PRs** (when the turn touched PRs): a table with columns PR | Title | State | Waiting on, one row per PR,
     in stack order. PR is a clickable link. State is fetched this turn (CI, reviews, merge state). Never a bare range.
   - **Brief**: 1-3 bullets of what you did and what you checked, with the number or link.
@@ -76,7 +78,7 @@
 - Do not use a worktree or private git index unless I ask.
 - Worktrees live in `~/worktrees`, for all repos, named `<repo>-NN` (`go-code-01`, `go-code-02`, `fievel-01`).
   Each is a worktree of `~/<repo>`. A new one takes the next free number for that repo.
-- No ask needed: create, update and push PRs (arh publish, gh), and publish docs.
+- No ask needed: create, update and push PRs (arh publish, gh), mark them ready, add reviewers, and publish docs.
 - After you publish, give the PR link at once. Run CI waits and babysitting in the background, never in the foreground.
 - Ask first for anything else that leaves this machine or cannot be undone, even after "yes":
   - Slack posts
