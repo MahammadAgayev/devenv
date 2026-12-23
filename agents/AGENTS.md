@@ -28,6 +28,9 @@
 - At the end of a turn, end with a short report as Markdown, so I can skim it:
   - **Waiting on you**: a numbered list, most urgent first. Each item starts with a verb and names the exact action
     ("Approve: arh publish PR 3"). If none, write "Nothing waits on you."
+    Do the work an item needs before you list it: never "find approvers for #A to #B". Name who, which PR, what to do.
+  - **PRs** (when the turn touched PRs): a table with columns PR | Title | State | Waiting on, one row per PR,
+    in stack order. PR is a clickable link. State is fetched this turn (CI, reviews, merge state). Never a bare range.
   - **Brief**: 1-3 bullets of what you did and what you checked, with the number or link.
   - **Team** (team mode only): a table with columns Member | State | Task | Since. Member reports, in their voices,
     go above the report.
