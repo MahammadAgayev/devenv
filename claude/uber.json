@@ -1,5 +1,5 @@
 {
-  "apiKeyHelper": "/Users/aghayev/.local/share/aifx/bin/claude-genai-token-helper",
+  "apiKeyHelper": "$HOME/.local/share/aifx/bin/claude-genai-token-helper",
   "env": {
     "ANTHROPIC_BASE_URL": "https://genai-api.uberinternal.com",
     "ANTHROPIC_CUSTOM_HEADERS": "OpenAI-Organization: 3caa75e6-e440-4b5e-afc5-4cc3231cceb4",
@@ -484,7 +484,7 @@
       }
     }
   },
-  "otelHeadersHelper": "/Users/aghayev/.local/share/aifx/bin/claude-telemetry-token-helper",
+  "otelHeadersHelper": "$HOME/.local/share/aifx/bin/claude-telemetry-token-helper",
   "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-4-6": {
