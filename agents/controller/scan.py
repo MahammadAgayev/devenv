@@ -133,32 +133,6 @@ def claude_peers(host):
         return {}
 
 
-def reviews():
-    """My open PRs (authored by me, open or draft). On failure keep the error, so the dashboard never shows a false 0.
-
-    gh cannot do this: the uber-code org blocks the gh app (403) and its search returns 502.
-    code-mcp's inbox covers GitHub PRs and Phabricator diffs.
-    """
-    args = {"user_name": "@me", "inbox_view": "authored_by_me", "page_size": 50, "page_number": 1}
-    try:
-        p = subprocess.run(["aifx", "mcp", "call", "code-mcp", "get_user_inbox", "--args", json.dumps(args)],
-                           capture_output=True, text=True, timeout=60, cwd=os.path.expanduser("~"))
-    except (subprocess.TimeoutExpired, FileNotFoundError) as err:
-        return {"error": f"code-mcp inbox: {err}"[:120]}
-    if p.returncode:
-        msg = (p.stdout.strip() or p.stderr.strip() or "aifx failed").splitlines()[-1]
-        return {"error": f"code-mcp inbox: {msg}"[:120]}
-    try:
-        d = json.loads(p.stdout)
-    except ValueError:
-        return {"error": "code-mcp inbox: reply is not JSON"}
-    return {"query": d.get("query", ""), "items": [
-        {"url": i["url"], "title": i["title"], "author": i.get("author_username", ""),
-         "updated": i.get("updated_at", "")[:10],
-         "draft": i.get("source_status", "").endswith("_DRAFT"),
-         "checks": i.get("checks_status", "").replace("CHECK_STATUS_", "").lower()} for i in d.get("review_items", [])]}
-
-
 def done_ts(text, now):
     """Turn Claude's "done 3:39 PM" / "Thursday 2:21 PM" into a timestamp. Unknown: now."""
     import datetime as dt
@@ -179,6 +153,9 @@ def done_ts(text, now):
 
 def main():
     os.makedirs(CAPS, exist_ok=True)
+    import fcntl
+    lock = open(os.path.join(STATE, "scan.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)  # serve.py and a manual tick may scan at the same time: take turns
     with ThreadPoolExecutor(len(HOSTS)) as ex:
         results = list(ex.map(scan_host, HOSTS))
     data = {"ts": time.time(), "hosts": [r[0] for r in results],
@@ -202,8 +179,6 @@ def main():
             p["active_ts"] = data["ts"] if o else done_ts(p.get("last_done"), data["ts"])
         else:
             p["active_ts"] = o.get("active_ts") or done_ts(p.get("last_done"), data["ts"])
-    with open(os.path.join(STATE, "reviews.json"), "w") as f:
-        json.dump(reviews(), f, indent=1)
     with open(os.path.join(STATE, "scan.json"), "w") as f:
         json.dump(data, f, indent=1)
     print(f"{len(data['panes'])} panes, {sum(p['claude'] for p in data['panes'])} claude")
