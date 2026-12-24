@@ -44,8 +44,8 @@
   - fix: fix the bot comment, then resolve its thread. If no tool can resolve, give me the thread links.
   - brief: give me each comment's link and a one-line brief.
   Human comments: always brief, never autofix.
-- Every reply you post on a PR or review comment for me starts with "Claude, on behalf of Mahammad:".
-  Then a plain reply in a simple sentence or two. No labels or capitals like "PUSH BACK" or "FIXED".
+- Every reply you post on a PR, review or doc comment for me starts with "Claude, On behalf of Mahammad," on its own line,
+  then a blank line, then a plain reply in a simple sentence or two. No labels or capitals like "PUSH BACK" or "FIXED".
   A fixed comment needs no reply: resolving its thread says it.
 
 ## Verifying
