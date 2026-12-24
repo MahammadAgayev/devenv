@@ -25,15 +25,6 @@
 
 ## Writing
 - Answer first, then evidence. Give any risk in one line after it.
-- At the end of a turn, end with a short report as Markdown, so I can skim it:
-  - **Waiting on you**: a numbered list, most urgent first, of what only I can decide or do, with the exact action.
-    Not PR status: that goes in the PRs table. Do the rest yourself first. If none, write "Nothing waits on you."
-  - **PRs** (when the turn touched PRs): a table with columns PR | Title | State | Waiting on, one row per PR,
-    in stack order. PR is a clickable link. State is fetched this turn (CI, reviews, merge state). Never a bare range.
-  - **Brief**: 1-3 bullets of what you did and what you checked, with the number or link.
-  - **Team** (team mode only): a table with columns Member | State | Task | Since. Member reports, in their voices,
-    go above the report.
-  - Keep each line short, so it does not wrap in a narrow terminal. The report has no box drawing and no code block.
 - Simple Technical English (ASD-STE100), B1-B2: short sentences, one idea each, common words. Define each term.
 - Explain with small code: the naive version, why it breaks, the fix. Pseudocode is fine. Under 15 lines per block.
 - Show, do not describe. A table, quote or count beats a paragraph.
